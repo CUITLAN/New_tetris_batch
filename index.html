@@ -12,6 +12,7 @@
       <span class="toggle-icon">&#9790;</span>
       <span class="toggle-label">LIGHT</span>
     </button>
+    <select id="skin-select" class="skin-select" aria-label="Skin de bloques"></select>
     <h1 class="game-title">TETRIS</h1>
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
@@ -35,6 +36,12 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section records-section">
+          <span class="label">RÉCORDS</span>
+          <div id="records-side"></div>
+          <button id="reset-records" class="menu-btn small">Resetear récords</button>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -52,6 +59,12 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <form id="name-form" class="name-form hidden">
+          <label class="pause-hint">¡Entras en el top 5! Tu nombre:</label>
+          <input id="player-name" class="menu-select" maxlength="12" autocomplete="off" />
+          <button type="submit" class="menu-btn">Guardar</button>
+        </form>
+        <div id="records-overlay" class="records-overlay"></div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

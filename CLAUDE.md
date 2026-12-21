@@ -32,8 +32,10 @@ Three files, no framework, no bundler:
 | Scoring | `LINE_SCORES = [0,100,300,500,800]` × `level`; hard drop +2/cell, soft drop +1/row |
 | Speed | `dropInterval = max(100, 1000 − (level−1) × 90)` ms; level = `startLevel + floor(lines/10)` (`startLevel` 1–15, guardado en `localStorage['tetris-start-level']`) |
 | Pause menu | `#pause-menu` overlay (P o Escape); vistas `#pause-main`, `#pause-controls`, `#pause-level`; `showPauseView()`; `inputLockUntil` bloquea teclas de juego 300 ms tras reanudar |
+| Skins | `SKINS` object (`retro`, `neon`, `pastel`, `pixel`), each with `palette`, `bg`, `grid`, `drawCell(c,x,y,ci,size)`; `drawBlock()` delegates to the current skin; `applySkin()` persists `localStorage['tetris-skin']` and redraws. Independent of the light/dark theme |
 | Ghost piece | `ghostY()` — projects current piece down until collision; drawn at `globalAlpha = 0.2` |
 | State flags | `paused`, `gameOver`, `animId` (RAF handle) |
+| Records | `records` = `{ top[≤5]: {name, score}, bestCombo, maxLines }` in `localStorage['tetris-records']`; `renderRecords()` fills `#records-side` (sidebar) and `#records-overlay` (game over); name form `#name-form` shown when `qualifies(score)`; `combo` = consecutive locks that clear lines (`lockPiece()`), `maxCombo` per game |
 
 ### Game flow
 

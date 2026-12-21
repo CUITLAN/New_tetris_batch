@@ -77,6 +77,22 @@ body {
   letter-spacing: 1px;
 }
 
+.skin-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--toggle-bg);
+  border: 1px solid var(--toggle-border);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-family: 'Courier New', Courier, monospace;
+  color: var(--toggle-text);
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
 .theme-toggle:hover {
   border-color: #7aa2f7;
   color: #7aa2f7;
@@ -233,6 +249,72 @@ kbd {
 
 #restart-btn:hover {
   background: #9bbdff;
+}
+
+/* ---- Récords ---- */
+.records-section {
+  gap: 8px;
+}
+
+.rec-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.rec-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rec-list li.hl {
+  color: #ffd54f;
+  font-weight: 700;
+}
+
+.rec-list li.empty {
+  color: var(--label);
+  font-family: inherit;
+}
+
+.rec-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--controls-text);
+}
+
+.records-overlay {
+  min-width: 200px;
+}
+
+.records-overlay .rec-list,
+.records-overlay .rec-stats {
+  width: 100%;
+}
+
+.name-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.name-form.hidden {
+  display: none;
+}
+
+.menu-btn.small {
+  min-width: 0;
+  padding: 4px 10px;
+  font-size: 11px;
+  align-self: flex-start;
 }
 
 /* ---- Menú de pausa ---- */

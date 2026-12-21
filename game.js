@@ -48,6 +48,16 @@ const pauseViews = {
   level: document.getElementById('pause-level'),
 };
 const startLevelSelect = document.getElementById('start-level');
+const recordsSide = document.getElementById('records-side');
+const recordsOverlay = document.getElementById('records-overlay');
+const nameForm = document.getElementById('name-form');
+const playerNameInput = document.getElementById('player-name');
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+let records = loadRecords();
+let combo = 0;        // locks consecutivos que limpian líneas
+let maxCombo = 0;     // mejor combo de la partida actual
+let pendingScore = false; // true si la puntuación final entra en el top y falta el nombre
 
 const START_LEVEL_KEY = 'tetris-start-level';
 const MAX_START_LEVEL = 15;
@@ -125,6 +135,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -152,7 +163,9 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  combo = cleared > 0 ? combo + 1 : 0;
+  if (combo > maxCombo) maxCombo = combo;
   spawn();
 }
 
@@ -171,20 +184,119 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// ---- Skins ----
+const SKIN_KEY = 'tetris-skin';
+let currentSkin = 'retro';
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+const PASTEL_COLORS = [null, '#a8e6cf', '#fff3b0', '#d4b8f0', '#b5ead7', '#ffb3c1', '#bde0fe', '#ffd6a5', '#cfcfd8'];
+const NEON_COLORS = [null, '#00f5ff', '#fff200', '#d400ff', '#39ff14', '#ff2e63', '#2e8bff', '#ff9f1c', '#e0e0e0'];
+
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    palette: COLORS,
+    bg: null,      // usa --canvas-bg del CSS
+    grid: null,    // usa --grid-line del CSS
+    drawCell(c, x, y, ci, size) {
+      const px = x * size + 1, py = y * size + 1, s = size - 2;
+      c.fillStyle = this.palette[ci];
+      c.fillRect(px, py, s, s);
+      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillRect(px, py, s, 4);
+    },
+  },
+  neon: {
+    label: 'Neon',
+    palette: NEON_COLORS,
+    bg: '#000000',
+    grid: '#1a1a3a',
+    drawCell(c, x, y, ci, size) {
+      const px = x * size + 1, py = y * size + 1, s = size - 2;
+      const col = this.palette[ci];
+      c.shadowColor = col;
+      c.shadowBlur = 12;
+      c.fillStyle = col;
+      c.fillRect(px, py, s, s);
+      c.shadowBlur = 0;
+      c.strokeStyle = 'rgba(255,255,255,0.7)';
+      c.lineWidth = 1;
+      c.strokeRect(px + 0.5, py + 0.5, s - 1, s - 1);
+    },
+  },
+  pastel: {
+    label: 'Pastel',
+    palette: PASTEL_COLORS,
+    bg: null,
+    grid: null,
+    drawCell(c, x, y, ci, size) {
+      const px = x * size + 1, py = y * size + 1, s = size - 2;
+      roundRectPath(c, px, py, s, s, 7);
+      c.fillStyle = this.palette[ci];
+      c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.12)';
+      c.lineWidth = 1;
+      c.stroke();
+      roundRectPath(c, px + 4, py + 3, s - 8, 5, 2.5);
+      c.fillStyle = 'rgba(255,255,255,0.5)';
+      c.fill();
+    },
+  },
+  pixel: {
+    label: 'Pixel art',
+    palette: COLORS,
+    bg: null,
+    grid: null,
+    drawCell(c, x, y, ci, size) {
+      const px = x * size + 1, py = y * size + 1, s = size - 2;
+      const cell = s / 4;
+      c.fillStyle = this.palette[ci];
+      c.fillRect(px, py, s, s);
+      // textura de píxeles en tablero de ajedrez
+      c.fillStyle = 'rgba(255,255,255,0.15)';
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++)
+          if ((i + j) % 2 === 0) c.fillRect(px + i * cell, py + j * cell, cell, cell);
+      // bisel: luz arriba/izquierda, sombra abajo/derecha
+      c.fillStyle = 'rgba(255,255,255,0.35)';
+      c.fillRect(px, py, s, 2);
+      c.fillRect(px, py, 2, s);
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.fillRect(px, py + s - 3, s, 3);
+      c.fillRect(px + s - 3, py, 3, s);
+    },
+  },
+};
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  SKINS[currentSkin].drawCell(context, x, y, colorIndex, size);
   context.globalAlpha = 1;
 }
 
+function redraw() {
+  if (board && current) draw();
+  if (next) drawNext();
+}
+
+function applySkin(name) {
+  currentSkin = SKINS[name] ? name : 'retro';
+  localStorage.setItem(SKIN_KEY, currentSkin);
+  redraw();
+}
+
 function drawGrid() {
-  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--grid-line').trim();
+  ctx.strokeStyle = SKINS[currentSkin].grid || getComputedStyle(document.body).getPropertyValue('--grid-line').trim();
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -202,6 +314,11 @@ function drawGrid() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const bg = SKINS[currentSkin].bg;
+  if (bg) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   drawGrid();
 
   // board
@@ -225,6 +342,11 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  const bg = SKINS[currentSkin].bg;
+  if (bg) {
+    nextCtx.fillStyle = bg;
+    nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+  }
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -236,10 +358,92 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  pauseMenu.classList.add('hidden');
+
+  records.bestCombo = Math.max(records.bestCombo, maxCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  pendingScore = score > 0 && qualifies(score);
+  saveRecords();
+
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  nameForm.classList.toggle('hidden', !pendingScore);
+  if (pendingScore) {
+    playerNameInput.value = '';
+    playerNameInput.focus();
+  }
+  renderRecords(-1);
   overlay.classList.remove('hidden');
 }
+
+// ---- Récords locales ----
+function loadRecords() {
+  const empty = { top: [], bestCombo: 0, maxLines: 0 };
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (data && Array.isArray(data.top)) {
+      return {
+        top: data.top.slice(0, MAX_RECORDS),
+        bestCombo: data.bestCombo || 0,
+        maxLines: data.maxLines || 0,
+      };
+    }
+  } catch (err) { /* JSON corrupto: empezar de cero */ }
+  return empty;
+}
+
+function saveRecords() {
+  localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+}
+
+function qualifies(s) {
+  return records.top.length < MAX_RECORDS || s > records.top[MAX_RECORDS - 1].score;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
+function renderRecords(highlightIdx = -1) {
+  const rows = records.top.length
+    ? records.top.map((r, i) =>
+        `<li class="${i === highlightIdx ? 'hl' : ''}">` +
+        `<span class="rec-name">${i + 1}. ${escapeHtml(r.name)}</span>` +
+        `<span class="rec-score">${r.score.toLocaleString()}</span></li>`
+      ).join('')
+    : '<li class="empty">Sin récords</li>';
+  const html =
+    `<ol class="rec-list">${rows}</ol>` +
+    `<div class="rec-stats">` +
+    `<span>Mejor combo: <b>${records.bestCombo}</b></span>` +
+    `<span>Líneas máx.: <b>${records.maxLines}</b></span>` +
+    `</div>`;
+  recordsSide.innerHTML = html;
+  recordsOverlay.innerHTML = html;
+}
+
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!pendingScore) return;
+  const entry = { name: playerNameInput.value.trim().slice(0, 12) || 'Jugador', score };
+  records.top.push(entry);
+  records.top.sort((a, b) => b.score - a.score);
+  records.top = records.top.slice(0, MAX_RECORDS);
+  const idx = records.top.indexOf(entry);
+  pendingScore = false;
+  nameForm.classList.add('hidden');
+  saveRecords();
+  renderRecords(idx);
+});
+
+document.getElementById('reset-records').addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los récords?')) return;
+  records = { top: [], bestCombo: 0, maxLines: 0 };
+  saveRecords();
+  renderRecords(-1);
+});
 
 function showPauseView(name) {
   for (const key of Object.keys(pauseViews))
@@ -293,6 +497,10 @@ function init() {
   updateHUD();
   overlay.classList.add('hidden');
   pauseMenu.classList.add('hidden');
+  combo = 0;
+  maxCombo = 0;
+  pendingScore = false;
+  nameForm.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -382,4 +590,17 @@ themeToggle.addEventListener('click', () => {
   localStorage.setItem('tetris-theme', isLight ? 'light' : 'dark');
 });
 
+// ---- Selector de skin ----
+const skinSelect = document.getElementById('skin-select');
+for (const key of Object.keys(SKINS)) {
+  const opt = document.createElement('option');
+  opt.value = key;
+  opt.textContent = SKINS[key].label;
+  skinSelect.appendChild(opt);
+}
+currentSkin = SKINS[localStorage.getItem(SKIN_KEY)] ? localStorage.getItem(SKIN_KEY) : 'retro';
+skinSelect.value = currentSkin;
+skinSelect.addEventListener('change', () => applySkin(skinSelect.value));
+
+renderRecords(-1);
 init();
