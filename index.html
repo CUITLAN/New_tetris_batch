@@ -55,6 +55,37 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+
+    <div id="pause-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <div id="pause-main" class="pause-view">
+          <p class="pause-title">PAUSA</p>
+          <button id="pause-resume" class="menu-btn">Reanudar</button>
+          <button id="pause-restart" class="menu-btn">Reiniciar</button>
+          <button id="pause-controls-btn" class="menu-btn">Ver controles</button>
+          <button id="pause-level-btn" class="menu-btn">Nivel inicial</button>
+        </div>
+
+        <div id="pause-controls" class="pause-view hidden">
+          <p class="pause-title">CONTROLES</p>
+          <ul class="pause-keys">
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+          </ul>
+          <button class="menu-btn" data-back>Volver</button>
+        </div>
+
+        <div id="pause-level" class="pause-view hidden">
+          <p class="pause-title">NIVEL INICIAL</p>
+          <select id="start-level" class="menu-select"></select>
+          <p class="pause-hint">Se aplica a la próxima partida.</p>
+          <button class="menu-btn" data-back>Volver</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="game.js"></script>
