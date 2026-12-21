@@ -34,6 +34,7 @@ Three files, no framework, no bundler:
 | Pause menu | `#pause-menu` overlay (P o Escape); vistas `#pause-main`, `#pause-controls`, `#pause-level`; `showPauseView()`; `inputLockUntil` bloquea teclas de juego 300 ms tras reanudar |
 | Ghost piece | `ghostY()` — projects current piece down until collision; drawn at `globalAlpha = 0.2` |
 | State flags | `paused`, `gameOver`, `animId` (RAF handle) |
+| Records | `records` = `{ top[≤5]: {name, score}, bestCombo, maxLines }` in `localStorage['tetris-records']`; `renderRecords()` fills `#records-side` (sidebar) and `#records-overlay` (game over); name form `#name-form` shown when `qualifies(score)`; `combo` = consecutive locks that clear lines (`lockPiece()`), `maxCombo` per game |
 
 ### Game flow
 
